@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "fisharecool:surface_mining_pool",
+    "fisharecool:glowing_mining_pool"
+  ],
+  "step": "lakes"
+}
