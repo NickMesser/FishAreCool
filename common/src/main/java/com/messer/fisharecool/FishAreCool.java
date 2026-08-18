@@ -2,6 +2,7 @@ package com.messer.fisharecool;
 
 import com.messer.fisharecool.commands.FindPoolCommand;
 import com.messer.fisharecool.fluids.ModFluids;
+import com.messer.fisharecool.items.ModCreativeTabs;
 import com.messer.fisharecool.items.ModItems;
 import com.messer.fisharecool.water.MiningWaterEffects;
 import com.messer.fisharecool.water.MiningWaterParticles;
@@ -16,6 +17,7 @@ public final class FishAreCool {
 
     public static void init() {
         ModFluids.register();
+        ModCreativeTabs.register();
         ModItems.register();
         ModFeatures.register();
         MiningWaterEffects.register();

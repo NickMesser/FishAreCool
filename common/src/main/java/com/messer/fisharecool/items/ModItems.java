@@ -8,7 +8,6 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.food.Foods;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -52,30 +51,30 @@ public final class ModItems {
             () -> new ArchitecturyBucketItem(ModFluids.MINING_WATER, new Item.Properties()
                     .stacksTo(1)
                     .craftRemainder(Items.BUCKET)
-                    .arch$tab(CreativeModeTabs.TOOLS_AND_UTILITIES)));
+                    .arch$tab(ModCreativeTabs.FISH_ARE_COOL)));
 
     public static final RegistrySupplier<Item> GLOWING_MINING_WATER_BUCKET = ITEMS.register("glowing_mining_water_bucket",
             () -> new ArchitecturyBucketItem(ModFluids.GLOWING_MINING_WATER, new Item.Properties()
                     .stacksTo(1)
                     .craftRemainder(Items.BUCKET)
-                    .arch$tab(CreativeModeTabs.TOOLS_AND_UTILITIES)));
+                    .arch$tab(ModCreativeTabs.FISH_ARE_COOL)));
 
     public static final RegistrySupplier<Item> NETHER_MINING_WATER_BUCKET = ITEMS.register("nether_mining_water_bucket",
             () -> new ArchitecturyBucketItem(ModFluids.NETHER_MINING_WATER, new Item.Properties()
                     .stacksTo(1)
                     .craftRemainder(Items.BUCKET)
-                    .arch$tab(CreativeModeTabs.TOOLS_AND_UTILITIES)));
+                    .arch$tab(ModCreativeTabs.FISH_ARE_COOL)));
 
     private static RegistrySupplier<Item> fish(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties()
                 .food(Foods.COD)
-                .arch$tab(CreativeModeTabs.FOOD_AND_DRINKS)));
+                .arch$tab(ModCreativeTabs.FISH_ARE_COOL)));
     }
 
     private static RegistrySupplier<Item> cookedFish(String name, FoodProperties food) {
         return ITEMS.register(name, () -> new Item(new Item.Properties()
                 .food(food)
-                .arch$tab(CreativeModeTabs.FOOD_AND_DRINKS)));
+                .arch$tab(ModCreativeTabs.FISH_ARE_COOL)));
     }
 
     public static void register() {
