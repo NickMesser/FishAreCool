@@ -1,20 +1,14 @@
 {
-  "type": "minecraft:lake",
+  "type": "fisharecool:mining_pool",
   "config": {
     "fluid": {
-      "type": "minecraft:simple_state_provider",
-      "state": {
-        "Name": "fisharecool:mining_water_block",
-        "Properties": {
-          "level": "0"
-        }
+      "Name": "fisharecool:mining_water_block",
+      "Properties": {
+        "level": "0"
       }
     },
     "barrier": {
-      "type": "minecraft:simple_state_provider",
-      "state": {
-        "Name": "minecraft:dirt"
-      }
+      "Name": "minecraft:dirt"
     }
   }
 }
