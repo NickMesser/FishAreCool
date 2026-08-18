@@ -50,65 +50,73 @@ public final class MiningWaterFishing {
      */
     @Nullable
     public static ResourceKey<LootTable> handleCatch(ServerLevel level, FishingHook hook) {
-        BlockPos fluidPos = findFluidPos(level, hook.blockPosition());
-        if (fluidPos == null) {
-            return null;
-        }
-
-        BlockPos sourcePos = findNearestSource(level, fluidPos);
-        if (sourcePos == null) {
-            // Flowing mining water with no source nearby; themed loot, nothing to drain.
-            MiningWaterFamily family = MiningWaterFamily.of(level.getFluidState(fluidPos));
-            return family == null ? null : family.lootTable();
-        }
-
-        MiningWaterFamily family = MiningWaterFamily.of(level.getFluidState(sourcePos));
-        if (family == null) {
-            return null;
-        }
-
-        Set<BlockPos> body = MiningWaterBody.collect(level, sourcePos, family);
         MiningWaterChargesData data = MiningWaterChargesData.get(level);
         ItemStack rod = findRod(hook);
 
-        boolean preserved = false;
-        int preservation = ModEnchantments.level(level, rod, ModEnchantments.PRESERVATION);
-        if (preservation > 0) {
-            preserved = level.getRandom().nextFloat() < preservation * PRESERVATION_CHANCE_PER_LEVEL;
+        // Work out whether the bobber itself sits in mining water and which body.
+        MiningWaterFamily family = null;
+        Set<BlockPos> mainBody = Set.of();
+        BlockPos sourcePos = null;
+        BlockPos fluidPos = findFluidPos(level, hook.blockPosition());
+        if (fluidPos != null) {
+            sourcePos = findNearestSource(level, fluidPos);
+            if (sourcePos != null) {
+                family = MiningWaterFamily.of(level.getFluidState(sourcePos));
+                if (family != null) {
+                    mainBody = MiningWaterBody.collect(level, sourcePos, family);
+                }
+            } else {
+                // Flowing mining water with no source nearby; themed loot, nothing to drain.
+                family = MiningWaterFamily.of(level.getFluidState(fluidPos));
+            }
         }
-        if (!preserved) {
-            drainOne(level, data, body, family, sourcePos);
+
+        if (family != null && !mainBody.isEmpty()) {
+            boolean preserved = false;
+            int preservation = ModEnchantments.level(level, rod, ModEnchantments.PRESERVATION);
+            if (preservation > 0) {
+                preserved = level.getRandom().nextFloat() < preservation * PRESERVATION_CHANCE_PER_LEVEL;
+            }
+            if (!preserved) {
+                drainOne(level, data, mainBody, family, sourcePos);
+            }
         }
 
         if (hook.getPlayerOwner() != null && !rod.isEmpty()) {
+            // Vein Fishing works from any water, mining or plain: it harvests
+            // every other mining body around the bobber.
             int vein = ModEnchantments.level(level, rod, ModEnchantments.VEIN_FISHING);
             if (vein > 0) {
-                veinFish(level, data, hook, rod, body, sourcePos, vein);
+                veinFish(level, data, hook, rod, mainBody, vein);
             }
-            int prospector = ModEnchantments.level(level, rod, ModEnchantments.PROSPECTORS_LUCK);
-            if (prospector > 0 && level.getRandom().nextFloat() < prospector * PROSPECTOR_CHANCE_PER_LEVEL) {
-                for (ItemStack stack : rollLoot(level, hook, rod, family.lootTable())) {
-                    spawnAtHook(level, hook, stack);
+            if (family != null) {
+                int prospector = ModEnchantments.level(level, rod, ModEnchantments.PROSPECTORS_LUCK);
+                if (prospector > 0 && level.getRandom().nextFloat() < prospector * PROSPECTOR_CHANCE_PER_LEVEL) {
+                    for (ItemStack stack : rollLoot(level, hook, rod, family.lootTable())) {
+                        spawnAtHook(level, hook, stack);
+                    }
                 }
             }
         }
-        return family.lootTable();
+        return family == null ? null : family.lootTable();
     }
 
     /**
-     * Vein Fishing: every distinct mining water body in range (other than the
-     * one being fished) gives up one catch and is drained by one.
+     * Vein Fishing: every distinct mining water body around the bobber (other
+     * than the one being fished, if any) gives up one catch and is drained by
+     * one. Each harvested body flashes its sparkle so the effect is visible.
      */
     private static void veinFish(ServerLevel level, MiningWaterChargesData data, FishingHook hook,
-                                 ItemStack rod, Set<BlockPos> mainBody, BlockPos center, int enchantLevel) {
+                                 ItemStack rod, Set<BlockPos> mainBody, int enchantLevel) {
         int radius = VEIN_BASE_RADIUS + enchantLevel * VEIN_RADIUS_PER_LEVEL;
+        BlockPos center = hook.blockPosition();
         Set<BlockPos> claimed = new HashSet<>(mainBody);
         int drained = 0;
         for (BlockPos pos : BlockPos.betweenClosed(
                 center.offset(-radius, -radius, -radius),
                 center.offset(radius, radius, radius))) {
             if (drained >= VEIN_MAX_BODIES) {
-                return;
+                break;
             }
             if (claimed.contains(pos)) {
                 continue;
@@ -121,13 +129,20 @@ public final class MiningWaterFishing {
             if (family == null) {
                 continue;
             }
-            Set<BlockPos> body = MiningWaterBody.collect(level, pos.immutable(), family);
+            BlockPos anchor = pos.immutable();
+            Set<BlockPos> body = MiningWaterBody.collect(level, anchor, family);
             claimed.addAll(body);
-            drainOne(level, data, body, family, pos.immutable());
+            drainOne(level, data, body, family, anchor);
+            level.sendParticles(family.sparkle(),
+                    anchor.getX() + 0.5, anchor.getY() + 1.2, anchor.getZ() + 0.5,
+                    10, 0.4, 0.3, 0.4, 0.0);
             for (ItemStack stack : rollLoot(level, hook, rod, family.lootTable())) {
                 spawnAtHook(level, hook, stack);
             }
             drained++;
+        }
+        if (drained > 0) {
+            level.playSound(null, center, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5f, 1.6f);
         }
     }
 
