@@ -4,6 +4,7 @@ import com.messer.fisharecool.commands.FindPoolCommand;
 import com.messer.fisharecool.fluids.ModFluids;
 import com.messer.fisharecool.items.ModItems;
 import com.messer.fisharecool.water.MiningWaterEffects;
+import com.messer.fisharecool.water.MiningWaterParticles;
 import com.messer.fisharecool.worldgen.ModFeatures;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -18,6 +19,7 @@ public final class FishAreCool {
         ModItems.register();
         ModFeatures.register();
         MiningWaterEffects.register();
+        MiningWaterParticles.register();
         FindPoolCommand.register();
     }
 

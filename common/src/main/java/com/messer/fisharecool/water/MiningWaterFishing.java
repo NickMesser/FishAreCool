@@ -2,6 +2,7 @@ package com.messer.fisharecool.water;
 
 import com.messer.fisharecool.fluids.ModFluids;
 import com.messer.fisharecool.loot.ModLootTables;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
@@ -14,21 +15,15 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Handles what happens when a fishing bobber reels in a catch while floating in
- * mining water: swaps the loot table for the matching resource table and burns
- * one charge from the nearest source block. A source block that runs out of
- * charges reverts to plain water with a little fizzle.
+ * Handles a fishing catch made in mining water: swaps in the resource loot
+ * table and drains one catch from the whole connected body's shared stock.
+ * When the body runs dry every block of it reverts to plain water at once.
  */
 public final class MiningWaterFishing {
     /** How far around the bobber we look for a mining water source block. */
     private static final int SEARCH_RADIUS = 2;
-
-    /** Catches available per surface mining water source block: 2-4. */
-    private static final int SURFACE_MIN_CHARGES = 2;
-    private static final int SURFACE_MAX_CHARGES = 4;
-    /** Catches available per glowing (underground) source block: 4-7. */
-    private static final int GLOWING_MIN_CHARGES = 4;
-    private static final int GLOWING_MAX_CHARGES = 7;
+    /** How many member blocks get a splash when a body dries up. */
+    private static final int DEPLETE_SPLASH_BLOCKS = 10;
 
     /**
      * Called from the fishing bobber loot mixin. Returns the loot table to use
@@ -43,21 +38,43 @@ public final class MiningWaterFishing {
         }
 
         BlockPos sourcePos = findNearestSource(level, fluidPos);
-        if (sourcePos != null) {
-            FluidState source = level.getFluidState(sourcePos);
-            ResourceKey<LootTable> table = tableFor(source);
-            boolean glowing = ModFluids.isGlowingMiningWater(source);
-            int remaining = MiningWaterChargesData.get(level).consume(sourcePos,
-                    () -> rollInitialCharges(level, glowing));
-            if (remaining <= 0) {
-                deplete(level, sourcePos);
-            }
+        if (sourcePos == null) {
+            // Flowing mining water with no source nearby; themed loot, nothing to drain.
+            return tableFor(level.getFluidState(fluidPos));
+        }
+
+        FluidState sourceState = level.getFluidState(sourcePos);
+        boolean glowing = ModFluids.isGlowingMiningWater(sourceState);
+        ResourceKey<LootTable> table = tableFor(sourceState);
+
+        Set<BlockPos> body = MiningWaterBody.collect(level, sourcePos, glowing);
+        if (body.isEmpty()) {
             return table;
         }
 
-        // Bobber is in flowing mining water with no source nearby; still give the
-        // themed loot, there is just nothing left to deplete.
-        return tableFor(level.getFluidState(fluidPos));
+        MiningWaterChargesData data = MiningWaterChargesData.get(level);
+
+        // The body's stock is whatever the most-drained member block remembers;
+        // a body nobody has fished yet starts at its computed capacity.
+        MiningWaterChargesData.Stock known = null;
+        for (BlockPos pos : body) {
+            MiningWaterChargesData.Stock stock = data.get(pos);
+            if (stock != null && (known == null || stock.remaining() < known.remaining())) {
+                known = stock;
+            }
+        }
+        int capacity = known != null ? known.capacity() : MiningWaterBody.capacity(body.size(), glowing);
+        int remaining = (known != null ? known.remaining() : capacity) - 1;
+
+        if (remaining <= 0) {
+            deplete(level, body, sourcePos, data);
+        } else {
+            MiningWaterChargesData.Stock updated = new MiningWaterChargesData.Stock(remaining, capacity);
+            for (BlockPos pos : body) {
+                data.put(pos, updated);
+            }
+        }
+        return table;
     }
 
     @Nullable
@@ -97,20 +114,19 @@ public final class MiningWaterFishing {
                 : ModLootTables.MINING_WATER_FISHING;
     }
 
-    private static int rollInitialCharges(ServerLevel level, boolean glowing) {
-        if (glowing) {
-            return GLOWING_MIN_CHARGES + level.getRandom().nextInt(GLOWING_MAX_CHARGES - GLOWING_MIN_CHARGES + 1);
+    private static void deplete(ServerLevel level, Set<BlockPos> body, BlockPos center, MiningWaterChargesData data) {
+        int splashes = 0;
+        for (BlockPos pos : body) {
+            level.setBlock(pos, Blocks.WATER.defaultBlockState(), 3);
+            data.clear(pos);
+            if (splashes < DEPLETE_SPLASH_BLOCKS) {
+                level.sendParticles(ParticleTypes.SPLASH,
+                        pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
+                        8, 0.3, 0.2, 0.3, 0.05);
+                splashes++;
+            }
         }
-        return SURFACE_MIN_CHARGES + level.getRandom().nextInt(SURFACE_MAX_CHARGES - SURFACE_MIN_CHARGES + 1);
-    }
-
-    private static void deplete(ServerLevel level, BlockPos pos) {
-        level.setBlock(pos, Blocks.WATER.defaultBlockState(), 3);
-        MiningWaterChargesData.get(level).clear(pos);
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.4f);
-        level.sendParticles(ParticleTypes.SPLASH,
-                pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
-                12, 0.3, 0.2, 0.3, 0.05);
+        level.playSound(null, center, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 1.3f);
     }
 
     private MiningWaterFishing() {
