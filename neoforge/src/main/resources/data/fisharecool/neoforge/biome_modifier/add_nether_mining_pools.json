@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_nether",
+  "features": [
+    "fisharecool:nether_mining_pool"
+  ],
+  "step": "lakes"
+}

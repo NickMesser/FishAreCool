@@ -1,7 +1,9 @@
 package com.messer.fisharecool.water;
 
+import com.messer.fisharecool.enchant.ModEnchantments;
 import com.messer.fisharecool.fluids.ModFluids;
-import com.messer.fisharecool.loot.ModLootTables;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,15 +11,23 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Handles a fishing catch made in mining water: swaps in the resource loot
- * table and drains one catch from the whole connected body's shared stock.
- * When the body runs dry every block of it reverts to plain water at once.
+ * table, drains the connected body's shared stock, and applies the rod
+ * enchantments (Vein Fishing, Prospector's Luck, Preservation).
  */
 public final class MiningWaterFishing {
     /** How far around the bobber we look for a mining water source block. */
@@ -25,14 +35,22 @@ public final class MiningWaterFishing {
     /** How many member blocks get a splash when a body dries up. */
     private static final int DEPLETE_SPLASH_BLOCKS = 10;
 
+    /** Vein Fishing reach: 18 blocks at level 1, 24 at level 2. */
+    private static final int VEIN_BASE_RADIUS = 12;
+    private static final int VEIN_RADIUS_PER_LEVEL = 6;
+    private static final int VEIN_MAX_BODIES = 8;
+
+    private static final float PROSPECTOR_CHANCE_PER_LEVEL = 0.25f;
+    private static final float PRESERVATION_CHANCE_PER_LEVEL = 0.25f;
+
     /**
      * Called from the fishing bobber loot mixin. Returns the loot table to use
      * instead of the vanilla fishing table, or {@code null} to leave vanilla
      * fishing untouched.
      */
     @Nullable
-    public static ResourceKey<LootTable> handleCatch(ServerLevel level, BlockPos bobberPos) {
-        BlockPos fluidPos = findFluidPos(level, bobberPos);
+    public static ResourceKey<LootTable> handleCatch(ServerLevel level, FishingHook hook) {
+        BlockPos fluidPos = findFluidPos(level, hook.blockPosition());
         if (fluidPos == null) {
             return null;
         }
@@ -40,22 +58,85 @@ public final class MiningWaterFishing {
         BlockPos sourcePos = findNearestSource(level, fluidPos);
         if (sourcePos == null) {
             // Flowing mining water with no source nearby; themed loot, nothing to drain.
-            return tableFor(level.getFluidState(fluidPos));
+            MiningWaterFamily family = MiningWaterFamily.of(level.getFluidState(fluidPos));
+            return family == null ? null : family.lootTable();
         }
 
-        FluidState sourceState = level.getFluidState(sourcePos);
-        boolean glowing = ModFluids.isGlowingMiningWater(sourceState);
-        ResourceKey<LootTable> table = tableFor(sourceState);
-
-        Set<BlockPos> body = MiningWaterBody.collect(level, sourcePos, glowing);
-        if (body.isEmpty()) {
-            return table;
+        MiningWaterFamily family = MiningWaterFamily.of(level.getFluidState(sourcePos));
+        if (family == null) {
+            return null;
         }
 
+        Set<BlockPos> body = MiningWaterBody.collect(level, sourcePos, family);
         MiningWaterChargesData data = MiningWaterChargesData.get(level);
+        ItemStack rod = findRod(hook);
 
-        // The body's stock is whatever the most-drained member block remembers;
-        // a body nobody has fished yet starts at its computed capacity.
+        boolean preserved = false;
+        int preservation = ModEnchantments.level(level, rod, ModEnchantments.PRESERVATION);
+        if (preservation > 0) {
+            preserved = level.getRandom().nextFloat() < preservation * PRESERVATION_CHANCE_PER_LEVEL;
+        }
+        if (!preserved) {
+            drainOne(level, data, body, family, sourcePos);
+        }
+
+        if (hook.getPlayerOwner() != null && !rod.isEmpty()) {
+            int vein = ModEnchantments.level(level, rod, ModEnchantments.VEIN_FISHING);
+            if (vein > 0) {
+                veinFish(level, data, hook, rod, body, sourcePos, vein);
+            }
+            int prospector = ModEnchantments.level(level, rod, ModEnchantments.PROSPECTORS_LUCK);
+            if (prospector > 0 && level.getRandom().nextFloat() < prospector * PROSPECTOR_CHANCE_PER_LEVEL) {
+                for (ItemStack stack : rollLoot(level, hook, rod, family.lootTable())) {
+                    spawnAtHook(level, hook, stack);
+                }
+            }
+        }
+        return family.lootTable();
+    }
+
+    /**
+     * Vein Fishing: every distinct mining water body in range (other than the
+     * one being fished) gives up one catch and is drained by one.
+     */
+    private static void veinFish(ServerLevel level, MiningWaterChargesData data, FishingHook hook,
+                                 ItemStack rod, Set<BlockPos> mainBody, BlockPos center, int enchantLevel) {
+        int radius = VEIN_BASE_RADIUS + enchantLevel * VEIN_RADIUS_PER_LEVEL;
+        Set<BlockPos> claimed = new HashSet<>(mainBody);
+        int drained = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-radius, -radius, -radius),
+                center.offset(radius, radius, radius))) {
+            if (drained >= VEIN_MAX_BODIES) {
+                return;
+            }
+            if (claimed.contains(pos)) {
+                continue;
+            }
+            FluidState state = level.getFluidState(pos);
+            if (!state.isSource()) {
+                continue;
+            }
+            MiningWaterFamily family = MiningWaterFamily.of(state);
+            if (family == null) {
+                continue;
+            }
+            Set<BlockPos> body = MiningWaterBody.collect(level, pos.immutable(), family);
+            claimed.addAll(body);
+            drainOne(level, data, body, family, pos.immutable());
+            for (ItemStack stack : rollLoot(level, hook, rod, family.lootTable())) {
+                spawnAtHook(level, hook, stack);
+            }
+            drained++;
+        }
+    }
+
+    /** Drains one catch from a body's shared stock, wiping it if it runs dry. */
+    private static int drainOne(ServerLevel level, MiningWaterChargesData data, Set<BlockPos> body,
+                                MiningWaterFamily family, BlockPos center) {
+        if (body.isEmpty()) {
+            return 0;
+        }
         MiningWaterChargesData.Stock known = null;
         for (BlockPos pos : body) {
             MiningWaterChargesData.Stock stock = data.get(pos);
@@ -63,18 +144,59 @@ public final class MiningWaterFishing {
                 known = stock;
             }
         }
-        int capacity = known != null ? known.capacity() : MiningWaterBody.capacity(body.size(), glowing);
+        int capacity = known != null ? known.capacity() : MiningWaterBody.capacity(body.size(), family);
         int remaining = (known != null ? known.remaining() : capacity) - 1;
 
         if (remaining <= 0) {
-            deplete(level, body, sourcePos, data);
+            deplete(level, body, center, data);
         } else {
             MiningWaterChargesData.Stock updated = new MiningWaterChargesData.Stock(remaining, capacity);
             for (BlockPos pos : body) {
                 data.put(pos, updated);
             }
         }
-        return table;
+        return remaining;
+    }
+
+    private static List<ItemStack> rollLoot(ServerLevel level, FishingHook hook, ItemStack rod,
+                                            ResourceKey<LootTable> key) {
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, hook.position())
+                .withParameter(LootContextParams.TOOL, rod.isEmpty() ? new ItemStack(Items.FISHING_ROD) : rod)
+                .withOptionalParameter(LootContextParams.THIS_ENTITY, hook)
+                .create(LootContextParamSets.FISHING);
+        return table.getRandomItems(params);
+    }
+
+    /** Spawns a bonus catch at the bobber flying toward the player, like vanilla loot. */
+    private static void spawnAtHook(ServerLevel level, FishingHook hook, ItemStack stack) {
+        Player owner = hook.getPlayerOwner();
+        if (owner == null || stack.isEmpty()) {
+            return;
+        }
+        ItemEntity item = new ItemEntity(level, hook.getX(), hook.getY(), hook.getZ(), stack);
+        double dx = owner.getX() - hook.getX();
+        double dy = owner.getY() - hook.getY();
+        double dz = owner.getZ() - hook.getZ();
+        item.setDeltaMovement(dx * 0.1,
+                dy * 0.1 + Math.sqrt(Math.sqrt(dx * dx + dy * dy + dz * dz)) * 0.08,
+                dz * 0.1);
+        level.addFreshEntity(item);
+    }
+
+    private static ItemStack findRod(FishingHook hook) {
+        Player owner = hook.getPlayerOwner();
+        if (owner == null) {
+            return ItemStack.EMPTY;
+        }
+        if (owner.getMainHandItem().is(Items.FISHING_ROD)) {
+            return owner.getMainHandItem();
+        }
+        if (owner.getOffhandItem().is(Items.FISHING_ROD)) {
+            return owner.getOffhandItem();
+        }
+        return ItemStack.EMPTY;
     }
 
     @Nullable
@@ -106,12 +228,6 @@ public final class MiningWaterFishing {
             }
         }
         return best;
-    }
-
-    private static ResourceKey<LootTable> tableFor(FluidState state) {
-        return ModFluids.isGlowingMiningWater(state)
-                ? ModLootTables.GLOWING_MINING_WATER_FISHING
-                : ModLootTables.MINING_WATER_FISHING;
     }
 
     private static void deplete(ServerLevel level, Set<BlockPos> body, BlockPos center, MiningWaterChargesData data) {

@@ -1,0 +1,28 @@
+{
+  "parent": "fisharecool:somethings_fishy",
+  "display": {
+    "icon": {
+      "id": "fisharecool:cooked_iron_fish"
+    },
+    "title": {
+      "translate": "advancements.fisharecool.heavy_metal_diet.title"
+    },
+    "description": {
+      "translate": "advancements.fisharecool.heavy_metal_diet.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ate_cooked_fish": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": "#fisharecool:cooked_resource_fish"
+        }
+      }
+    }
+  }
+}

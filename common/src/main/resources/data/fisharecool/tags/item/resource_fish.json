@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "fisharecool:iron_fish",
+    "fisharecool:copper_fish",
+    "fisharecool:diamond_fish",
+    "fisharecool:redstone_fish",
+    "fisharecool:debris_fish",
+    "fisharecool:emerald_fish",
+    "fisharecool:lapis_fish",
+    "fisharecool:quartz_fish",
+    "fisharecool:amethyst_fish",
+    "fisharecool:coal_fish",
+    "fisharecool:gold_fish"
+  ]
+}

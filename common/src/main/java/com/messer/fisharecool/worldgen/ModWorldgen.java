@@ -16,6 +16,8 @@ public final class ModWorldgen {
             ResourceKey.create(Registries.PLACED_FEATURE, FishAreCool.id("surface_mining_pool"));
     public static final ResourceKey<PlacedFeature> GLOWING_MINING_POOL =
             ResourceKey.create(Registries.PLACED_FEATURE, FishAreCool.id("glowing_mining_pool"));
+    public static final ResourceKey<PlacedFeature> NETHER_MINING_POOL =
+            ResourceKey.create(Registries.PLACED_FEATURE, FishAreCool.id("nether_mining_pool"));
 
     private ModWorldgen() {
     }

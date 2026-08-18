@@ -51,8 +51,10 @@ public final class MiningWaterParticles {
         int emitters = Math.min(sources.size(), MAX_EMITTERS);
         for (int i = 0; i < emitters; i++) {
             BlockPos pos = sources.get(sources.size() <= MAX_EMITTERS ? i : random.nextInt(sources.size()));
-            FluidState fluid = level.getFluidState(pos);
-            boolean glowing = ModFluids.isGlowingMiningWater(fluid);
+            MiningWaterFamily family = MiningWaterFamily.of(level.getFluidState(pos));
+            if (family == null) {
+                continue;
+            }
 
             MiningWaterChargesData.Stock stock = data.get(pos);
             float fraction = stock == null ? 1f : stock.fraction();
@@ -62,13 +64,11 @@ public final class MiningWaterParticles {
             double z = pos.getZ() + 0.5;
             if (fraction > 0.33f) {
                 int count = fraction > 0.66f ? 3 : 1;
-                level.sendParticles(glowing ? ParticleTypes.GLOW : ParticleTypes.ENCHANT,
-                        x, y, z, count, 0.35, 0.2, 0.35, 0.0);
+                level.sendParticles(family.sparkle(), x, y, z, count, 0.35, 0.2, 0.35, 0.0);
             } else {
                 // Nearly drained: barely any sparkle, mostly smoke.
                 if (random.nextInt(3) == 0) {
-                    level.sendParticles(glowing ? ParticleTypes.GLOW : ParticleTypes.ENCHANT,
-                            x, y, z, 1, 0.3, 0.15, 0.3, 0.0);
+                    level.sendParticles(family.sparkle(), x, y, z, 1, 0.3, 0.15, 0.3, 0.0);
                 }
                 level.sendParticles(ParticleTypes.SMOKE, x, y, z, 1, 0.2, 0.1, 0.2, 0.005);
             }
@@ -113,7 +113,9 @@ public final class MiningWaterParticles {
     }
 
     private static boolean isMiningWaterBlock(BlockState state) {
-        return state.is(ModFluids.MINING_WATER_BLOCK.get()) || state.is(ModFluids.GLOWING_MINING_WATER_BLOCK.get());
+        return state.is(ModFluids.MINING_WATER_BLOCK.get())
+                || state.is(ModFluids.GLOWING_MINING_WATER_BLOCK.get())
+                || state.is(ModFluids.NETHER_MINING_WATER_BLOCK.get());
     }
 
     private MiningWaterParticles() {

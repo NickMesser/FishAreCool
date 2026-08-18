@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "fisharecool:mining_water_bucket"
+    },
+    "title": {
+      "translate": "advancements.fisharecool.strange_waters.title"
+    },
+    "description": {
+      "translate": "advancements.fisharecool.strange_waters.description"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/dark_prismarine.png",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "in_mining_water": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "fluid": {
+                "fluids": "#fisharecool:mining_water"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

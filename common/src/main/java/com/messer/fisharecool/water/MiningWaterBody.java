@@ -1,6 +1,5 @@
 package com.messer.fisharecool.water;
 
-import com.messer.fisharecool.fluids.ModFluids;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,14 +21,12 @@ public final class MiningWaterBody {
 
     /** Blocks per pricing tier: the first 2 blocks, the next 3, the next 4, then the rest. */
     private static final int[] TIER_SIZES = {2, 3, 4};
-    private static final int[] SURFACE_FISH_PER_BLOCK = {4, 3, 2, 1};
-    private static final int[] GLOWING_FISH_PER_BLOCK = {5, 4, 3, 2};
 
     /**
      * Flood fills the connected source blocks of the same family as the block
      * at {@code start}. Only face-adjacent source blocks connect.
      */
-    public static Set<BlockPos> collect(ServerLevel level, BlockPos start, boolean glowing) {
+    public static Set<BlockPos> collect(ServerLevel level, BlockPos start, MiningWaterFamily family) {
         Set<BlockPos> body = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start.immutable());
@@ -39,7 +36,7 @@ public final class MiningWaterBody {
                 continue;
             }
             FluidState state = level.getFluidState(pos);
-            if (!state.isSource() || !matchesFamily(state, glowing)) {
+            if (!state.isSource() || !family.matches(state)) {
                 continue;
             }
             body.add(pos);
@@ -57,8 +54,8 @@ public final class MiningWaterBody {
      * Total catches a body of the given size yields. Example, surface pool of
      * 8 blocks: 2x4 + 3x3 + 3x2 = 23 fish.
      */
-    public static int capacity(int size, boolean glowing) {
-        int[] perBlock = glowing ? GLOWING_FISH_PER_BLOCK : SURFACE_FISH_PER_BLOCK;
+    public static int capacity(int size, MiningWaterFamily family) {
+        int[] perBlock = family.fishPerBlockTiers();
         int total = 0;
         int blocksLeft = size;
         for (int tier = 0; tier < TIER_SIZES.length && blocksLeft > 0; tier++) {
@@ -70,10 +67,6 @@ public final class MiningWaterBody {
             total += blocksLeft * perBlock[perBlock.length - 1];
         }
         return total;
-    }
-
-    public static boolean matchesFamily(FluidState state, boolean glowing) {
-        return glowing ? ModFluids.isGlowingMiningWater(state) : ModFluids.isMiningWater(state);
     }
 
     private MiningWaterBody() {

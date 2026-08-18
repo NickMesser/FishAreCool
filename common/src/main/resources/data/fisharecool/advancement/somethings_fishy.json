@@ -1,0 +1,28 @@
+{
+  "parent": "fisharecool:strange_waters",
+  "display": {
+    "icon": {
+      "id": "fisharecool:iron_fish"
+    },
+    "title": {
+      "translate": "advancements.fisharecool.somethings_fishy.title"
+    },
+    "description": {
+      "translate": "advancements.fisharecool.somethings_fishy.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "caught_resource_fish": {
+      "trigger": "minecraft:fishing_rod_hooked",
+      "conditions": {
+        "item": {
+          "items": "#fisharecool:resource_fish"
+        }
+      }
+    }
+  }
+}

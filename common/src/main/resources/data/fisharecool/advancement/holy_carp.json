@@ -1,0 +1,28 @@
+{
+  "parent": "fisharecool:somethings_fishy",
+  "display": {
+    "icon": {
+      "id": "fisharecool:debris_fish"
+    },
+    "title": {
+      "translate": "advancements.fisharecool.holy_carp.title"
+    },
+    "description": {
+      "translate": "advancements.fisharecool.holy_carp.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "caught_debris_fish": {
+      "trigger": "minecraft:fishing_rod_hooked",
+      "conditions": {
+        "item": {
+          "items": "fisharecool:debris_fish"
+        }
+      }
+    }
+  }
+}

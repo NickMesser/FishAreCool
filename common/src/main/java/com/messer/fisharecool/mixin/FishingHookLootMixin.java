@@ -27,7 +27,7 @@ public abstract class FishingHookLootMixin {
     private ResourceKey<LootTable> fisharecool$swapFishingLootTable(ResourceKey<LootTable> original) {
         FishingHook self = (FishingHook) (Object) this;
         if (self.level() instanceof ServerLevel serverLevel) {
-            ResourceKey<LootTable> replacement = MiningWaterFishing.handleCatch(serverLevel, self.blockPosition());
+            ResourceKey<LootTable> replacement = MiningWaterFishing.handleCatch(serverLevel, self);
             if (replacement != null) {
                 return replacement;
             }

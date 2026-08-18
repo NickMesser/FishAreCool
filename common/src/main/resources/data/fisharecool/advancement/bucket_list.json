@@ -1,0 +1,34 @@
+{
+  "parent": "fisharecool:strange_waters",
+  "display": {
+    "icon": {
+      "id": "fisharecool:glowing_mining_water_bucket"
+    },
+    "title": {
+      "translate": "advancements.fisharecool.bucket_list.title"
+    },
+    "description": {
+      "translate": "advancements.fisharecool.bucket_list.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "picked_up": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "fisharecool:mining_water_bucket",
+              "fisharecool:glowing_mining_water_bucket",
+              "fisharecool:nether_mining_water_bucket"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

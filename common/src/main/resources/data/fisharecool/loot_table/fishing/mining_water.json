@@ -31,11 +31,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "fisharecool:quartz_fish",
-          "weight": 20
-        },
-        {
-          "type": "minecraft:item",
           "name": "fisharecool:gold_fish",
           "weight": 15
         }

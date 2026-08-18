@@ -16,5 +16,7 @@ public final class FishAreCoolFabric implements ModInitializer {
                 GenerationStep.Decoration.LAKES, ModWorldgen.SURFACE_MINING_POOL);
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(),
                 GenerationStep.Decoration.LAKES, ModWorldgen.GLOWING_MINING_POOL);
+        BiomeModifications.addFeature(BiomeSelectors.foundInTheNether(),
+                GenerationStep.Decoration.LAKES, ModWorldgen.NETHER_MINING_POOL);
     }
 }

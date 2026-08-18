@@ -1,0 +1,35 @@
+{
+  "parent": "fisharecool:strange_waters",
+  "display": {
+    "icon": {
+      "id": "fisharecool:nether_mining_water_bucket"
+    },
+    "title": {
+      "translate": "advancements.fisharecool.boiling_point.title"
+    },
+    "description": {
+      "translate": "advancements.fisharecool.boiling_point.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "in_nether_mining_water": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "fluid": {
+                "fluids": "#fisharecool:nether_mining_water"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

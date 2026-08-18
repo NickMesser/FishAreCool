@@ -60,6 +60,12 @@ public final class ModItems {
                     .craftRemainder(Items.BUCKET)
                     .arch$tab(CreativeModeTabs.TOOLS_AND_UTILITIES)));
 
+    public static final RegistrySupplier<Item> NETHER_MINING_WATER_BUCKET = ITEMS.register("nether_mining_water_bucket",
+            () -> new ArchitecturyBucketItem(ModFluids.NETHER_MINING_WATER, new Item.Properties()
+                    .stacksTo(1)
+                    .craftRemainder(Items.BUCKET)
+                    .arch$tab(CreativeModeTabs.TOOLS_AND_UTILITIES)));
+
     private static RegistrySupplier<Item> fish(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties()
                 .food(Foods.COD)

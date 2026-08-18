@@ -1,7 +1,10 @@
 package com.messer.fisharecool.commands;
 
 import com.messer.fisharecool.fluids.ModFluids;
+import com.messer.fisharecool.water.MiningWaterFamily;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import java.util.EnumMap;
+import java.util.Map;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -46,8 +49,7 @@ public final class FindPoolCommand {
         ServerLevel level = source.getLevel();
         BlockPos origin = BlockPos.containing(source.getPosition());
 
-        Result nearestNormal = null;
-        Result nearestGlowing = null;
+        Map<MiningWaterFamily, Result> nearest = new EnumMap<>(MiningWaterFamily.class);
 
         ChunkPos centerChunk = new ChunkPos(origin);
         int chunkRadius = (radius >> 4) + 1;
@@ -75,20 +77,18 @@ public final class FindPoolCommand {
                                 if (!isMiningWater(state) || !state.getFluidState().isSource()) {
                                     continue;
                                 }
+                                MiningWaterFamily family = MiningWaterFamily.of(state.getFluidState());
+                                if (family == null) {
+                                    continue;
+                                }
                                 BlockPos pos = new BlockPos(minX + x, minY + y, minZ + z);
                                 double distanceSq = pos.distSqr(origin);
                                 if (distanceSq > radiusSq) {
                                     continue;
                                 }
-                                boolean glowing = state.is(ModFluids.GLOWING_MINING_WATER_BLOCK.get());
-                                if (glowing) {
-                                    if (nearestGlowing == null || distanceSq < nearestGlowing.distanceSq) {
-                                        nearestGlowing = new Result(pos, distanceSq);
-                                    }
-                                } else {
-                                    if (nearestNormal == null || distanceSq < nearestNormal.distanceSq) {
-                                        nearestNormal = new Result(pos, distanceSq);
-                                    }
+                                Result best = nearest.get(family);
+                                if (best == null || distanceSq < best.distanceSq) {
+                                    nearest.put(family, new Result(pos, distanceSq));
                                 }
                             }
                         }
@@ -97,19 +97,16 @@ public final class FindPoolCommand {
             }
         }
 
-        if (nearestNormal == null && nearestGlowing == null) {
+        if (nearest.isEmpty()) {
             source.sendFailure(Component.literal(
                     "No mining water found within " + radius + " blocks (loaded chunks only)."));
             return 0;
         }
 
-        if (nearestNormal != null) {
-            sendResult(source, origin, "Mining water pool", nearestNormal);
+        for (Map.Entry<MiningWaterFamily, Result> entry : nearest.entrySet()) {
+            sendResult(source, origin, entry.getKey().displayName(), entry.getValue());
         }
-        if (nearestGlowing != null) {
-            sendResult(source, origin, "Glowing mining water pool", nearestGlowing);
-        }
-        return 1;
+        return nearest.size();
     }
 
     private static void sendResult(CommandSourceStack source, BlockPos origin, String label, Result result) {
@@ -129,7 +126,9 @@ public final class FindPoolCommand {
     }
 
     private static boolean isMiningWater(BlockState state) {
-        return state.is(ModFluids.MINING_WATER_BLOCK.get()) || state.is(ModFluids.GLOWING_MINING_WATER_BLOCK.get());
+        return state.is(ModFluids.MINING_WATER_BLOCK.get())
+                || state.is(ModFluids.GLOWING_MINING_WATER_BLOCK.get())
+                || state.is(ModFluids.NETHER_MINING_WATER_BLOCK.get());
     }
 
     private record Result(BlockPos pos, double distanceSq) {

@@ -10,6 +10,8 @@ public final class ModLootTables {
             ResourceKey.create(Registries.LOOT_TABLE, FishAreCool.id("fishing/mining_water"));
     public static final ResourceKey<LootTable> GLOWING_MINING_WATER_FISHING =
             ResourceKey.create(Registries.LOOT_TABLE, FishAreCool.id("fishing/glowing_mining_water"));
+    public static final ResourceKey<LootTable> NETHER_MINING_WATER_FISHING =
+            ResourceKey.create(Registries.LOOT_TABLE, FishAreCool.id("fishing/nether_mining_water"));
 
     private ModLootTables() {
     }

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "fisharecool:mining_water",
+    "fisharecool:flowing_mining_water",
+    "fisharecool:glowing_mining_water",
+    "fisharecool:flowing_glowing_mining_water",
+    "fisharecool:nether_mining_water",
+    "fisharecool:flowing_nether_mining_water"
+  ]
+}

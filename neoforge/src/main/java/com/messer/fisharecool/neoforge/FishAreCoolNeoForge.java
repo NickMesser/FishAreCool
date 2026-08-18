@@ -21,6 +21,7 @@ public final class FishAreCoolNeoForge {
                 DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, FishAreCool.MOD_ID);
         fluidTypes.register("mining_water", () -> ModFluids.MINING_WATER.get().getFluidType());
         fluidTypes.register("glowing_mining_water", () -> ModFluids.GLOWING_MINING_WATER.get().getFluidType());
+        fluidTypes.register("nether_mining_water", () -> ModFluids.NETHER_MINING_WATER.get().getFluidType());
         fluidTypes.register(modBus);
     }
 }

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fisharecool:quartz_fish",
+          "weight": 45
+        },
+        {
+          "type": "minecraft:item",
+          "name": "fisharecool:gold_fish",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "fisharecool:debris_fish",
+          "weight": 12
+        }
+      ]
+    }
+  ]
+}

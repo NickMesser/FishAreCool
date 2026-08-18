@@ -55,12 +55,32 @@ public final class ModFluids {
     public static final RegistrySupplier<FlowingFluid> FLOWING_GLOWING_MINING_WATER = FLUIDS.register("flowing_glowing_mining_water",
             () -> new ArchitecturyFlowingFluid.Flowing(GLOWING_MINING_WATER_ATTRIBUTES));
 
+    public static final ArchitecturyFluidAttributes NETHER_MINING_WATER_ATTRIBUTES = SimpleArchitecturyFluidAttributes
+            .ofSupplier(() -> ModFluids.FLOWING_NETHER_MINING_WATER, () -> ModFluids.NETHER_MINING_WATER)
+            .convertToSource(false)
+            .color(0xCCFF6A2B)
+            .luminosity(9)
+            .sourceTexture(ResourceLocation.withDefaultNamespace("block/water_still"))
+            .flowingTexture(ResourceLocation.withDefaultNamespace("block/water_flow"))
+            .overlayTexture(ResourceLocation.withDefaultNamespace("block/water_overlay"))
+            .blockSupplier(() -> ModFluids.NETHER_MINING_WATER_BLOCK)
+            .bucketItemSupplier(() -> ModItems.NETHER_MINING_WATER_BUCKET);
+
+    public static final RegistrySupplier<FlowingFluid> NETHER_MINING_WATER = FLUIDS.register("nether_mining_water",
+            () -> new ArchitecturyFlowingFluid.Source(NETHER_MINING_WATER_ATTRIBUTES));
+    public static final RegistrySupplier<FlowingFluid> FLOWING_NETHER_MINING_WATER = FLUIDS.register("flowing_nether_mining_water",
+            () -> new ArchitecturyFlowingFluid.Flowing(NETHER_MINING_WATER_ATTRIBUTES));
+
     public static final RegistrySupplier<LiquidBlock> MINING_WATER_BLOCK = BLOCKS.register("mining_water_block",
             () -> new ArchitecturyLiquidBlock(MINING_WATER, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)));
 
     public static final RegistrySupplier<LiquidBlock> GLOWING_MINING_WATER_BLOCK = BLOCKS.register("glowing_mining_water_block",
             () -> new ArchitecturyLiquidBlock(GLOWING_MINING_WATER, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)
                     .lightLevel(state -> 11)));
+
+    public static final RegistrySupplier<LiquidBlock> NETHER_MINING_WATER_BLOCK = BLOCKS.register("nether_mining_water_block",
+            () -> new ArchitecturyLiquidBlock(NETHER_MINING_WATER, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)
+                    .lightLevel(state -> 9)));
 
     public static boolean isMiningWater(FluidState state) {
         Fluid type = state.getType();
@@ -72,8 +92,13 @@ public final class ModFluids {
         return type == GLOWING_MINING_WATER.get() || type == FLOWING_GLOWING_MINING_WATER.get();
     }
 
+    public static boolean isNetherMiningWater(FluidState state) {
+        Fluid type = state.getType();
+        return type == NETHER_MINING_WATER.get() || type == FLOWING_NETHER_MINING_WATER.get();
+    }
+
     public static boolean isAnyMiningWater(FluidState state) {
-        return isMiningWater(state) || isGlowingMiningWater(state);
+        return isMiningWater(state) || isGlowingMiningWater(state) || isNetherMiningWater(state);
     }
 
     public static void register() {

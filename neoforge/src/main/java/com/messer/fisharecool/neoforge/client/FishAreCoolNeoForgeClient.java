@@ -18,6 +18,8 @@ public final class FishAreCoolNeoForgeClient {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_MINING_WATER.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.GLOWING_MINING_WATER.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_GLOWING_MINING_WATER.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(ModFluids.NETHER_MINING_WATER.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_NETHER_MINING_WATER.get(), RenderType.translucent());
         });
     }
 }
