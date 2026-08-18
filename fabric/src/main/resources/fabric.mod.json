@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "fisharecool",
+  "version": "${version}",
+  "name": "FishAreCool",
+  "description": "Fish up resources from mining water pools scattered around the world.",
+  "authors": [
+    "messer"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.messer.fisharecool.fabric.FishAreCoolFabric"
+    ],
+    "client": [
+      "com.messer.fisharecool.fabric.client.FishAreCoolFabricClient"
+    ]
+  },
+  "mixins": [
+    "fisharecool.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "architectury": ">=13.0.0",
+    "minecraft": "~1.21.1"
+  }
+}

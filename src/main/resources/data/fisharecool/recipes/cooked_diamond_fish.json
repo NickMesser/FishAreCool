@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smoking",
-  "ingredient": {
-    "item": "fisharecool:diamond_fish"
-  },
-  "result": "fisharecool:cooked_diamond_fish",
-  "experience": 0.15,
-  "cookingtime": 200
-}

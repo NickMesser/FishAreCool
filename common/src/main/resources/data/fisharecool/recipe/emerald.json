@@ -1,0 +1,12 @@
+{
+    "type":  "minecraft:crafting_shapeless",
+    "ingredients":  [
+                        {
+                            "item":  "fisharecool:cooked_emerald_fish"
+                        }
+                    ],
+    "result":  {
+                   "id":  "minecraft:emerald",
+                   "count":  1
+               }
+}
